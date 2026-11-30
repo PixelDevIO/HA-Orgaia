@@ -445,21 +445,35 @@ _UNITS = [
     "bottle",
     "bottles",
 ]  # noqa: E501
-_LEAD = re.compile(r"^(\d+(?:[.,]\d+)?)\s*(" + "|".join(_UNITS) + r")?\.?\s+(.+)$", re.IGNORECASE)
+_LEAD = re.compile(r"^([-−–]\s*)?(\d+(?:[.,]\d+)?)\s*(" + "|".join(_UNITS) + r")?\.?\s+(.+)$", re.IGNORECASE)
+
+
+def sensible_qty(qty: str | None) -> str | None:
+    """A quantity worth keeping: "0", "0 g" or "-3" name nothing to buy, so they count as none (shown as one)."""
+    q = (qty or "").strip() if isinstance(qty, str) else ""
+    if not q or q[0] in "-−–":
+        return None
+    n = re.match(r"\d+(?:[.,]\d+)?", q)
+    return None if n and float(n.group(0).replace(",", ".")) <= 0 else q
 
 
 def parse_articles(text: str) -> list[dict[str, str]]:
-    """ "Milch, 2 Brot, 500 g Kaffee": one or more articles, an amount in front taken as the quantity."""
+    """ "Milch, 2 Brot, 500 g Kaffee": one or more articles, an amount in front taken as the quantity.
+
+    A pasted list's bullets go; an amount of zero or below is dropped; "0,5 kg" keeps its decimal comma.
+    """
     out = []
-    for part in (p.strip() for p in re.split(r"[,;\n]+", text)):
+    for part in (p.strip() for p in re.split(r"[;\n]+|(?<!\d),|,(?!\d)", text)):
+        part = re.sub(r"^(?:[•*·]\s*|[-–]\s+)", "", part).strip()
         if not part:
             continue
         m = _LEAD.match(part)
         if not m:
             out.append({"title": part})
             continue
-        n, unit, rest = m.group(1), m.group(2), m.group(3)
-        out.append({"title": rest.strip(), "qty": f"{n} {unit}" if unit and unit.lower() != "x" else n})
+        minus, n, unit, rest = m.group(1), m.group(2), m.group(3), m.group(4)
+        qty = None if minus else sensible_qty(f"{n} {unit}" if unit and unit.lower() != "x" else n)
+        out.append({"title": rest.strip(), "qty": qty} if qty else {"title": rest.strip()})
     return out
 
 

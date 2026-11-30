@@ -196,3 +196,21 @@ def test_list_without_release() -> None:
     g.apply(actions.add_article(g.view, "shop", "Milch", None, "anna", NOW, g.new_id))
     with pytest.raises(ActionError, match="no_release"):
         actions.release_list(g.view, "shop", "anna", NOW)
+
+
+def test_articles_drop_zero_and_minus_amounts() -> None:
+    """ "0 Milch, -3 Brot" puts milk and bread on the list without an amount, as the app does."""
+    from custom_components.orgaia.protocol.shopping import parse_articles, sensible_qty
+
+    assert parse_articles("0 milk, -3 bread, − 2 Eier, 0,5 kg Mehl, 0 g Zucker") == [
+        {"title": "milk"},
+        {"title": "bread"},
+        {"title": "Eier"},
+        {"title": "Mehl", "qty": "0,5 kg"},
+        {"title": "Zucker"},
+    ]
+    assert parse_articles("- Milch\n• 2 Brot\n* Käse") == [{"title": "Milch"}, {"title": "Brot", "qty": "2"}, {"title": "Käse"}]
+    assert sensible_qty("0") is None
+    assert sensible_qty("-3") is None
+    assert sensible_qty("0,5 kg") == "0,5 kg"
+    assert sensible_qty("2") == "2"
