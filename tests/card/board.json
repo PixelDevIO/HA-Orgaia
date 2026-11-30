@@ -1,6 +1,6 @@
 {
- "version": "0.12.0",
- "entry_id": "01M83V8TVR8QBTTPK1KJ7GHTG4",
+ "version": "0.15.0",
+ "entry_id": "01M8PRX1T5RKVC0ETSVWTRKX9C",
  "title": "Familie",
  "status": "ok",
  "can_write": false,
@@ -136,6 +136,44 @@
    "speech": "Tomorrow: nothing planned."
   }
  ],
+ "heads_up": {
+  "day": "2026-11-17",
+  "when": "today",
+  "switch": "17:00",
+  "items": [
+   {
+    "kind": "appointment",
+    "icon": "mdi:calendar-clock",
+    "text": "22:00 Training",
+    "time": "22:00",
+    "title": "Training",
+    "persons": [
+     "Ben"
+    ]
+   },
+   {
+    "kind": "appointment",
+    "icon": "mdi:calendar-clock",
+    "text": "23:00 Elternabend",
+    "time": "23:00",
+    "title": "Elternabend",
+    "location": "Schule"
+   },
+   {
+    "kind": "drive",
+    "icon": "mdi:car-clock",
+    "text": "Nobody drives for Training yet",
+    "time": "22:00",
+    "title": "Training"
+   },
+   {
+    "kind": "due",
+    "icon": "mdi:checkbox-marked-circle-outline",
+    "text": "Steuer"
+   }
+  ],
+  "text": "Today: 22:00 Training; 23:00 Elternabend; Nobody drives for Training yet; Steuer"
+ },
  "persons": [
   {
    "id": "anna",

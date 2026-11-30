@@ -23,6 +23,7 @@ from homeassistant.helpers.selector import (
     SelectSelector,
     SelectSelectorConfig,
     SelectSelectorMode,
+    TimeSelector,
 )
 from homeassistant.helpers.storage import Store
 import voluptuous as vol
@@ -36,6 +37,8 @@ from .const import (
     CONF_DASHBOARD_SECTIONS,
     CONF_DASHBOARD_STYLE,
     CONF_DEVICE,
+    CONF_HEADS_UP_KINDS,
+    CONF_HEADS_UP_SWITCH,
     CONF_JOIN,
     CONF_LINK,
     CONF_LISTS,
@@ -57,6 +60,7 @@ from .const import (
     STORAGE_VERSION,
 )
 from .coordinator import storage_key
+from .heads_up import DEFAULT_SWITCH, KINDS as HEADS_UP_KINDS, valid_switch
 from .protocol.crypto import fingerprint
 from .protocol.invite import InviteCode, parse_invite
 
@@ -335,6 +339,9 @@ class OrgaiaOptionsFlow(OptionsFlow):
             options[CONF_DASHBOARD_SECTIONS] = [s for s in DASHBOARD_SECTIONS if s in chosen] or list(
                 DASHBOARD_DEFAULT_SECTIONS
             )
+            options[CONF_HEADS_UP_SWITCH] = valid_switch(user_input.get(CONF_HEADS_UP_SWITCH))
+            kinds = user_input.get(CONF_HEADS_UP_KINDS) or []
+            options[CONF_HEADS_UP_KINDS] = [k for k in HEADS_UP_KINDS if k in kinds] or list(HEADS_UP_KINDS)
             return self.async_create_entry(data=options)
         persons = [SelectOptionDict(value=NOBODY, label="—")] + [
             SelectOptionDict(value=p["id"], label=p["name"]) for p in view.active_persons()
@@ -370,6 +377,19 @@ class OrgaiaOptionsFlow(OptionsFlow):
                 SelectSelectorConfig(
                     options=DASHBOARD_SECTIONS,
                     translation_key=CONF_DASHBOARD_SECTIONS,
+                    multiple=True,
+                    mode=SelectSelectorMode.LIST,
+                )
+            ),
+            vol.Optional(
+                CONF_HEADS_UP_SWITCH, default=valid_switch(entry.options.get(CONF_HEADS_UP_SWITCH, DEFAULT_SWITCH))
+            ): TimeSelector(),
+            vol.Optional(
+                CONF_HEADS_UP_KINDS, default=entry.options.get(CONF_HEADS_UP_KINDS) or list(HEADS_UP_KINDS)
+            ): SelectSelector(
+                SelectSelectorConfig(
+                    options=HEADS_UP_KINDS,
+                    translation_key=CONF_HEADS_UP_KINDS,
                     multiple=True,
                     mode=SelectSelectorMode.LIST,
                 )

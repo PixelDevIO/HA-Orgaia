@@ -187,6 +187,9 @@
       },
       "occasions": {
         "name": "Birthdays and anniversaries"
+      },
+      "heads_up": {
+        "name": "What matters"
       }
     },
     "binary_sensor": {
@@ -266,7 +269,9 @@
           "completed_days": "Days ticked-off tasks stay",
           "dashboard": "Show the Orgaia dashboard in the sidebar",
           "dashboard_style": "Look of the dashboard",
-          "dashboard_sections": "Parts of the dashboard"
+          "dashboard_sections": "Parts of the dashboard",
+          "heads_up_switch": "\"What matters\" shows the next day from",
+          "heads_up_kinds": "\"What matters\" lists"
         },
         "data_description": {
           "voice_person": "A voice assistant does not know who speaks. Articles it puts on a shopping list are added in the name of this person (\"—\": not at all). It can never tick off.",
@@ -275,7 +280,9 @@
           "completed_days": "0 to 60, normally 14.",
           "dashboard": "A ready-made page for the group; below, its look and what it shows. Can be switched off again at any time.",
           "dashboard_style": "Tinte: the calm Orgaia look. Home Assistant: the colours and cards of your theme.",
-          "dashboard_sections": "Shown in this order. None chosen: today, the shopping and the week."
+          "dashboard_sections": "Shown in this order. None chosen: today, the shopping and the week.",
+          "heads_up_switch": "Until this time the \"What matters\" sensor (and the card) shows today, from then on the next day. So in the evening you see what tomorrow brings, and in the morning the same again. Normally 17:00.",
+          "heads_up_kinds": "None chosen: everything."
         }
       }
     },
@@ -796,6 +803,7 @@
     },
     "dashboard_sections": {
       "options": {
+        "heads_up": "What matters (today or tomorrow)",
         "today": "Today",
         "shopping": "Shopping",
         "tasks": "Tasks",
@@ -803,6 +811,17 @@
         "agenda": "Appointments (next 4 weeks)",
         "timetable": "Timetables",
         "roster": "Rosters"
+      }
+    },
+    "heads_up_kinds": {
+      "options": {
+        "bring": "What has to come along (timetable)",
+        "exam": "Class tests",
+        "school": "No school, other school times, first day of holidays",
+        "appointment": "Appointments",
+        "drive": "Drives nobody took yet",
+        "due": "Tasks due",
+        "birthday": "Birthdays and anniversaries"
       }
     }
   }
