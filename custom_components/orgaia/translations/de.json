@@ -187,6 +187,9 @@
       },
       "occasions": {
         "name": "Geburtstage und Jahrestage"
+      },
+      "heads_up": {
+        "name": "Wichtiges"
       }
     },
     "binary_sensor": {
@@ -266,7 +269,9 @@
           "completed_days": "Tage, die Erledigtes sichtbar bleibt",
           "dashboard": "Orgaia-Dashboard in der Seitenleiste zeigen",
           "dashboard_style": "Aussehen des Dashboards",
-          "dashboard_sections": "Bereiche des Dashboards"
+          "dashboard_sections": "Bereiche des Dashboards",
+          "heads_up_switch": "„Wichtiges“ zeigt ab dann den nächsten Tag",
+          "heads_up_kinds": "„Wichtiges“ nennt"
         },
         "data_description": {
           "voice_person": "Ein Sprachassistent weiß nicht, wer spricht. Artikel, die er auf eine Einkaufsliste setzt, kommen im Namen dieser Person dazu („—“: gar nicht). Abhaken kann er nie.",
@@ -275,7 +280,9 @@
           "completed_days": "0 bis 60, normal 14.",
           "dashboard": "Eine fertige Seite für die Gruppe; darunter, wie sie aussieht und was sie zeigt. Lässt sich jederzeit wieder abschalten.",
           "dashboard_style": "Tinte: der ruhige Orgaia-Look. Home Assistant: Farben und Karten deines Themes.",
-          "dashboard_sections": "Erscheinen in dieser Reihenfolge. Nichts gewählt: Heute, Einkauf und die Woche."
+          "dashboard_sections": "Erscheinen in dieser Reihenfolge. Nichts gewählt: Heute, Einkauf und die Woche.",
+          "heads_up_switch": "Bis zu dieser Uhrzeit zeigt der Sensor „Wichtiges“ (und die Karte) den heutigen Tag, ab dann den nächsten. So sieht man abends, was morgen ansteht, und morgens dasselbe noch einmal. Normal 17:00.",
+          "heads_up_kinds": "Nichts gewählt: alles."
         }
       }
     },
@@ -796,6 +803,7 @@
     },
     "dashboard_sections": {
       "options": {
+        "heads_up": "Wichtiges (heute oder morgen)",
         "today": "Heute",
         "shopping": "Einkauf",
         "tasks": "Aufgaben",
@@ -803,6 +811,17 @@
         "agenda": "Termine (nächste 4 Wochen)",
         "timetable": "Stundenpläne",
         "roster": "Dienstpläne"
+      }
+    },
+    "heads_up_kinds": {
+      "options": {
+        "bring": "Was mit muss (Stundenplan)",
+        "exam": "Klassenarbeiten und Tests",
+        "school": "Schulfrei, anderer Schultag, Ferienbeginn",
+        "appointment": "Termine",
+        "drive": "Fahrten, die noch niemand übernommen hat",
+        "due": "Fällige Aufgaben",
+        "birthday": "Geburtstage und Jahrestage"
       }
     }
   }

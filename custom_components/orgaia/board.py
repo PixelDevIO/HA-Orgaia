@@ -5,19 +5,22 @@ The card gets this over Home Assistant's websocket connection, again whenever th
 
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Any
 
 from homeassistant.components import websocket_api
 from homeassistant.config_entries import SOURCE_REAUTH, ConfigEntryState
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers.event import async_track_time_change
 import voluptuous as vol
 
 from .client.engine import STATUS_REMOVED
-from .const import COMPLETED_DAYS, CONF_PERSONS, DOMAIN, VERSION
+from .const import COMPLETED_DAYS, CONF_HEADS_UP_KINDS, CONF_HEADS_UP_SWITCH, CONF_PERSONS, DOMAIN, VERSION
 from .coordinator import OrgaiaConfigEntry, OrgaiaCoordinator
+from .heads_up import DEFAULT_SWITCH, heads_up, valid_switch
 from .protocol.agenda import Occurrence
 from .protocol.plans import pack_on, school_day, school_off_for, work_day
-from .protocol.recur import add_days, date_of, week_start
+from .protocol.recur import add_days, date_of, to_min, week_start
 from .protocol.shopping import AISLE_NAMES, AISLES, can_step, missed_of, trip_of, trip_overdue
 from .protocol.view import SpaceView, occ_id
 from .report import day_report, speech
@@ -252,6 +255,16 @@ def _payload(hass: HomeAssistant, entry: OrgaiaConfigEntry, user_id: str | None)
         "aisles": [[key, names[key]] for key in AISLES],
         "aisle_names": AISLE_NAMES,
         "days": days(view, today(), minute_of_day(), language),
+        # "What matters", for the group; the card picks out one person's when asked to.
+        "heads_up": heads_up(
+            view,
+            today(),
+            minute_of_day(),
+            entry.options.get(CONF_HEADS_UP_SWITCH) or DEFAULT_SWITCH,
+            language,
+            None,
+            entry.options.get(CONF_HEADS_UP_KINDS) or None,
+        ),
         **board(view, today()),
     }
 
@@ -272,7 +285,25 @@ def group_loaded(hass: HomeAssistant, entry: OrgaiaConfigEntry, loaded: bool) ->
         groups[entry.entry_id] = entry
     else:
         groups.pop(entry.entry_id, None)
+    # While groups are loaded, the cards hear the clock: "what matters" turns to the next day.
+    unsub = hass.data.pop(CLOCK, None)
+    if unsub:
+        unsub()
+    if groups:
+        hass.data[CLOCK] = async_track_time_change(hass, lambda now: _on_minute(hass, now), second=0)
     notify_boards(hass)
+
+
+CLOCK = f"{DOMAIN}_board_clock"
+
+
+@callback
+def _on_minute(hass: HomeAssistant, now: datetime) -> None:
+    """At midnight and at a group's switch time the day of "what matters" changes: the cards hear it."""
+    minute = now.hour * 60 + now.minute
+    switches = {to_min(valid_switch(e.options.get(CONF_HEADS_UP_SWITCH))) for e in loaded_entries(hass)}
+    if minute == 0 or minute in switches:
+        notify_boards(hass)
 
 
 BOARDS = f"{DOMAIN}_boards"

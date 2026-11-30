@@ -150,6 +150,11 @@ const today = await show({ view: 'today', show_tomorrow: true });
 expect(today.includes('Heute') && today.includes('Morgen') && today.includes('Training'), 'today view shows today and tomorrow');
 expect(today.includes('noch offen'), 'today view says a drive is still open');
 
+const headsUp = await show({ view: 'heads_up' });
+expect(headsUp.includes('Heute') && headsUp.includes('Elternabend') && headsUp.includes('Steuer'), 'what matters shows the day and its points');
+expect((await page.evaluate(() => window.card.shadowRoot.querySelectorAll('.ev.hu ha-icon').length)) === 4, 'every point has its icon');
+const headsUpBen = await show({ view: 'heads_up', person: 'ben', show_header: false });
+expect(headsUpBen.includes('Training') && !headsUpBen.includes('Elternabend') && !headsUpBen.includes('Heute'), 'what matters of one person, without the day');
 const agenda = await show({ view: 'agenda' });
 expect(agenda.includes('Ich fahre hin'), 'agenda offers to take a drive');
 await page.evaluate(() => window.card.shadowRoot.querySelector('[data-act="who"]').click());

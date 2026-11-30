@@ -9,14 +9,16 @@ from typing import Any
 
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorEntityDescription, SensorStateClass
 from homeassistant.const import EntityCategory
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers.event import async_track_time_change
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .calendar import DONE_MARK, LOOKAHEAD_DAYS, events_between
 from .client.engine import STATUS_DELETED, STATUS_NEEDS_PLUS, STATUS_OFFLINE, STATUS_OK, STATUS_REMOVED, STATUS_UPDATE
-from .const import MAX_TITLES
+from .const import CONF_HEADS_UP_KINDS, CONF_HEADS_UP_SWITCH, MAX_TITLES
 from .coordinator import OrgaiaConfigEntry, OrgaiaCoordinator
 from .entity import OrgaiaEntity, OrgaiaPlanEntity, person_entity, person_ids_for, plan_list_ids, track_dynamic
+from .heads_up import DEFAULT_SWITCH, count_text, heads_up
 from .protocol.people import upcoming_occasions, with_occasion
 from .protocol.plans import (
     STATUS_AWAY,
@@ -81,6 +83,7 @@ async def async_setup_entry(
         OrgaiaTodaySensor(coordinator),
         OrgaiaOpenDrivesSensor(coordinator),
         OrgaiaOccasionsSensor(coordinator),
+        OrgaiaHeadsUpSensor(coordinator),
     ]
     async_add_entities(entities)
     track_dynamic(
@@ -108,6 +111,7 @@ async def async_setup_entry(
             OrgaiaNextTaskSensor(coordinator, person_id),
             OrgaiaNextEventSensor(coordinator, person_id),
             OrgaiaTodaySensor(coordinator, person_id),
+            OrgaiaHeadsUpSensor(coordinator, person_id),
         ],
         async_add_entities,
         "sensor",
@@ -516,3 +520,68 @@ class OrgaiaOccasionsSensor(OrgaiaEntity, SensorEntity):
             "today": [o["text"] for o in upcoming if o["in_days"] == 0],
             "upcoming": upcoming[:MAX_TITLES],
         }
+
+
+def heads_up_of(coordinator: OrgaiaCoordinator, language: str | None, person_id: str | None = None) -> dict[str, Any]:
+    """"What matters" of a group (or one person of it) right now, with the group's settings."""
+    options = coordinator.config_entry.options
+    now = local_now()
+    return heads_up(
+        coordinator.data,
+        today(),
+        minute_of_day(now),
+        options.get(CONF_HEADS_UP_SWITCH) or DEFAULT_SWITCH,
+        language,
+        person_id,
+        options.get(CONF_HEADS_UP_KINDS) or None,
+    )
+
+
+class OrgaiaHeadsUpSensor(OrgaiaEntity, SensorEntity):
+    """What matters on the day that counts: today until the switch time (17:00), then tomorrow.
+
+    The state is how many things there are; ``items`` lists them (kind, icon, text, person, time),
+    ``text`` says it in one line, ``day`` and ``when`` (today/tomorrow) say which day it is.
+    """
+
+    _attr_translation_key = "heads_up"
+    _attr_icon = "mdi:bell-badge-outline"
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    _unrecorded_attributes = frozenset({"items", "text"})
+
+    def __init__(self, coordinator: OrgaiaCoordinator, person_id: str | None = None) -> None:
+        super().__init__(coordinator, "heads_up", person_id)
+        # For the group on; for each person there to be switched on.
+        self._attr_entity_registry_enabled_default = person_id is None
+
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+
+        @callback
+        def tick(_now: Any) -> None:
+            # At the switch time and at midnight the day changes; an appointment of today may pass.
+            self.async_write_ha_state()
+
+        self.async_on_remove(async_track_time_change(self.hass, tick, second=0))
+
+    def _language(self) -> str | None:
+        return self.hass.config.language if self.hass else None
+
+    @property
+    def native_value(self) -> int:
+        return len(heads_up_of(self.coordinator, self._language(), self.person_id)["items"])
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        h = heads_up_of(self.coordinator, self._language(), self.person_id)
+        attrs: dict[str, Any] = {
+            "day": h["day"],
+            "when": h["when"],
+            "switch": h["switch"],
+            "summary": count_text(len(h["items"]), self._language()),
+            "text": h["text"],
+            "items": h["items"][:MAX_TITLES],
+        }
+        if self.person_id is not None:
+            attrs["person_entity"] = person_entity(self.coordinator.config_entry, self.person_id)
+        return attrs

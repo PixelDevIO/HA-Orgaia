@@ -83,6 +83,10 @@ const TEXT = {
     askTap: 'Ask only after a tap (for a shared display)',
     sharePerson: "Share the chosen person with the group's other cards on this page",
     showTodayWord: 'Write "Today" above the day',
+    viewHeads_up: 'What matters (today or tomorrow)',
+    dashHeadsUp: 'What matters',
+    showHeader: 'Say which day it is',
+    nothingSpecial: 'Nothing special.',
     thisWeek: 'This week',
     nextWeek: 'Next week',
     weekAB: 'Week {week}',
@@ -224,6 +228,10 @@ const TEXT = {
     askTap: 'Erst nach einem Tipp fragen (für ein gemeinsames Display)',
     sharePerson: 'Gewählte Person mit den anderen Karten der Gruppe auf dieser Seite teilen',
     showTodayWord: '„Heute“ über den Tag schreiben',
+    viewHeads_up: 'Wichtiges (heute oder morgen)',
+    dashHeadsUp: 'Wichtiges',
+    showHeader: 'Dazuschreiben, welcher Tag es ist',
+    nothingSpecial: 'Nichts Besonderes.',
     thisWeek: 'Diese Woche',
     nextWeek: 'Nächste Woche',
     weekAB: '{week}-Woche',
@@ -299,7 +307,7 @@ const TEXT = {
 };
 
 // The integration this card came with. A browser that still has an older card says so.
-const CARD_VERSION = '0.14.1';
+const CARD_VERSION = '0.15.0';
 
 // The people's colours of the app. All carry white text.
 const COLORS = ['#2F5FD0', '#B4500B', '#7B3FB5', '#0B6F6A', '#B02C63', '#56681A', '#8A5A00', '#3F4B8C'];
@@ -308,7 +316,7 @@ const colorOf = (i) => COLORS[(((i || 0) % COLORS.length) + COLORS.length) % COL
 const esc = (s) =>
   String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
-const VIEWS = ['lists', 'shopping', 'tasks', 'today', 'timetable', 'roster', 'agenda'];
+const VIEWS = ['lists', 'shopping', 'tasks', 'today', 'heads_up', 'timetable', 'roster', 'agenda'];
 const viewOf = (config) => (VIEWS.includes(config && config.view) ? config.view : 'lists');
 const textsFor = (hass) => TEXT[((hass && hass.language) || 'en').slice(0, 2)] || TEXT.en;
 /** A choice from the editor: an id or a name, one or several, or a line separated by commas. */
@@ -535,6 +543,12 @@ const STYLE = `
   .ev.bar { border-left: 3px solid var(--c, transparent); padding-left: 8px; margin-bottom: 2px; }
   .ev.school .name, .ev.work .name { color: var(--secondary-text-color); }
   .ev.done .name { text-decoration: line-through; color: var(--secondary-text-color); }
+  .ev.hu { align-items: center; margin: 6px 0; }
+  .ev.hu .text { padding: 4px 0; }
+  .ev.hu .icon { flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: color-mix(in srgb, var(--primary-color) 14%, transparent); color: var(--primary-color); }
+  .ev.hu .icon ha-icon { --mdc-icon-size: 20px; }
+  .ev.hu.bring .name, .ev.hu.exam .name, .ev.hu.drive .name { font-weight: 600; }
+  .ev.hu.drive .icon { background: color-mix(in srgb, var(--warning-color, #f4b400) 18%, transparent); color: var(--warning-color, #f4b400); }
   .aisle { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--secondary-text-color); margin: 10px 0 0 48px; }
   .steps { display: flex; align-items: center; gap: 2px; flex: none; }
   .step { width: 36px; height: 36px; border-radius: 18px; border: 1px solid var(--divider-color); background: none; color: var(--primary-text-color); font: inherit; font-size: 1.1rem; cursor: pointer; }
@@ -676,7 +690,7 @@ class OrgaiaCard extends HTMLElement {
 
   _tick() {
     const view = viewOf(this._config);
-    if (view === 'today' || view === 'timetable' || view === 'roster' || view === 'agenda') this._render();
+    if (view === 'today' || view === 'heads_up' || view === 'timetable' || view === 'roster' || view === 'agenda') this._render();
   }
 
   _onData(data) {
@@ -1123,6 +1137,34 @@ class OrgaiaCard extends HTMLElement {
     return `<div class="big">${html}</div>`;
   }
 
+  /**
+   * What matters on the day that counts: today until the group's switch time (17:00), then tomorrow.
+   * In the evening "tomorrow Ben needs his sports kit", the next morning the same for today.
+   */
+  _heads_up() {
+    const t = this._t;
+    const h = this._data.heads_up;
+    if (!h) return `<p class="hint">${esc(t.nothingSpecial)}</p>`;
+    const only = wanted(this._config.person)[0];
+    const person = only ? this._data.persons.find((p) => p.id.toLowerCase() === only || p.name.trim().toLowerCase() === only) : null;
+    const name = person ? person.name : null;
+    const items = h.items.filter((x) => !name || (x.persons || []).includes(name));
+    let html = '';
+    if (this._config.show_header !== false) {
+      const word = h.when === 'today' ? t.today : t.tomorrow;
+      html += `<h3${h.when === 'today' ? ' class="today"' : ''}>${esc(word.charAt(0).toUpperCase() + word.slice(1))} · ${esc(this._day(h.day, true))}</h3>`;
+    }
+    if (!items.length) return `<div class="big">${html}<p class="hint">${esc(t.nothingSpecial)}</p></div>`;
+    for (const x of items) {
+      const sub = [];
+      if (x.note) sub.push(esc(x.note));
+      if (x.location) sub.push(esc(x.location));
+      if (!name && (x.kind === 'appointment' || x.kind === 'due') && (x.persons || []).length) sub.push(esc(x.persons.join(', ')));
+      html += `<div class="ev hu ${esc(x.kind)}"><span class="icon"><ha-icon icon="${esc(x.icon)}"></ha-icon></span><div class="text"><span class="name">${esc(x.text)}</span>${sub.length ? `<div class="sub">${sub.join(' · ')}</div>` : ''}</div></div>`;
+    }
+    return `<div class="big">${html}</div>`;
+  }
+
   /** The names to tap before doing something in somebody's name. */
   _chips() {
     const t = this._t;
@@ -1176,7 +1218,7 @@ class OrgaiaCard extends HTMLElement {
     }
     if (!data || !data.lists) {
       html += `<p class="hint">${esc(!data ? '…' : data.status === 'gone' ? t.gone : t.notLoaded)}</p>`;
-    } else if (['today', 'timetable', 'roster', 'agenda'].includes(viewOf(this._config))) {
+    } else if (['today', 'heads_up', 'timetable', 'roster', 'agenda'].includes(viewOf(this._config))) {
       if (data.status === 'offline') html += `<p class="hint warn">${esc(t.offline)}</p>`;
       if (data.status === 'deleted') html += `<p class="hint warn">${esc(t.deleted)}</p>`;
       html += this[`_${viewOf(this._config)}`]();
@@ -1388,6 +1430,8 @@ class OrgaiaCardEditor extends HTMLElement {
       schema.push(pick('plans', named(data.rosters), true), number('days', 1, 14), choice('start', [['today', t.startToday], ['week', t.startWeek]]));
     } else if (view === 'today') {
       schema.push(pick('person', data.persons, false), flag('show_tomorrow'), flag('show_today_word'));
+    } else if (view === 'heads_up') {
+      schema.push(pick('person', data.persons, false), flag('show_header'));
     } else {
       schema.push(number('days', 1, 31), pick('person', data.persons, false), flag('show_plans'), flag('show_deadlines'), flag('show_persons'), flag('show_drives'), number('max', 0, 100));
       schema.push(choice('ask', [['auto', t.askAuto], ['always', t.askAlways], ['tap', t.askTap]]), flag('share_person'), number('forget_after', 0, 3600));
@@ -1456,6 +1500,8 @@ class OrgaiaCardEditor extends HTMLElement {
     } else if (view === 'today') {
       fill('show_tomorrow', false);
       fill('show_today_word', true);
+    } else if (view === 'heads_up') {
+      fill('show_header', true);
     } else {
       if (view !== 'tasks') fill('by_aisle', true);
       fill('ask', 'auto');
@@ -1485,7 +1531,7 @@ class OrgaiaCardEditor extends HTMLElement {
       ask: 'ask', forget_after: 'forget', plan: 'plan', layout: 'layout', show_rooms: 'showRooms', show_pack: 'showPack', plans: 'plans',
       style: 'style', accent_color: 'accent', background_color: 'background', background_opacity: 'opacity', text_color: 'textColor', fill: 'fill', color_by: 'colorBy',
       days: 'days', start: 'startAt', show_plans: 'showPlans', show_deadlines: 'showDeadlines', show_persons: 'showPersons', max: 'max',
-      by_aisle: 'byAisle', show_drives: 'showDrives', show_tomorrow: 'showTomorrow', share_person: 'sharePerson', show_today_word: 'showTodayWord',
+      by_aisle: 'byAisle', show_drives: 'showDrives', show_tomorrow: 'showTomorrow', share_person: 'sharePerson', show_today_word: 'showTodayWord', show_header: 'showHeader',
     }[field.name];
     return t[key] || field.name;
   }
@@ -1516,6 +1562,7 @@ class OrgaiaCardEditor extends HTMLElement {
     if (value.show_tomorrow === false) delete value.show_tomorrow;
     if (value.share_person === false) delete value.share_person;
     if (value.show_today_word === true) delete value.show_today_word;
+    if (value.show_header === true) delete value.show_header;
     const config = { type: this._config.type || 'custom:orgaia-card', ...value };
     this._config = config;
     this.dispatchEvent(new CustomEvent('config-changed', { detail: { config }, bubbles: true, composed: true }));
@@ -1544,7 +1591,7 @@ class OrgaiaCardEditor extends HTMLElement {
  * `sections` it is given (today, shopping and the week when none are), always in the same order.
  * It hangs in the kitchen: one name for the whole page, asked only after a tap, and nothing said twice.
  */
-const DASH_SECTIONS = ['today', 'shopping', 'tasks', 'week', 'agenda', 'timetable', 'roster'];
+const DASH_SECTIONS = ['heads_up', 'today', 'shopping', 'tasks', 'week', 'agenda', 'timetable', 'roster'];
 const DASH_DEFAULT = ['today', 'shopping', 'week'];
 
 class OrgaiaDashboardStrategy extends HTMLElement {
@@ -1569,6 +1616,7 @@ class OrgaiaDashboardStrategy extends HTMLElement {
       timetables = (data && data.timetables) || [];
     }
     const make = {
+      heads_up: () => [wide(section(t.dashHeadsUp, { view: 'heads_up' }))],
       today: () => [section(t.viewToday, { view: 'today', show_tomorrow: true, show_today_word: false })],
       shopping: () => [section(t.viewShopping, { view: 'shopping' })],
       tasks: () => [section(t.viewTasks, { view: 'tasks' })],
@@ -1607,7 +1655,7 @@ if (!customElements.get('orgaia-card')) {
   window.customCards.push({
     type: 'orgaia-card',
     name: 'Orgaia',
-    description: 'An Orgaia group: lists to tick off, the shopping, tasks, today at a glance, a timetable, rosters or what is coming up. The view is chosen in the editor.',
+    description: 'An Orgaia group: lists to tick off, the shopping, tasks, today at a glance, what matters today or tomorrow, a timetable, rosters or what is coming up. The view is chosen in the editor.',
     preview: true,
     documentationURL: 'https://github.com/PixelDevIO/HA-Orgaia#orgaia-card',
   });

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 DOMAIN = "orgaia"
 NAME = "Orgaia"
-VERSION = "0.14.1"
+VERSION = "0.15.0"
 
 CONF_LINK = "link"
 CONF_NAME = "name"
@@ -43,8 +43,12 @@ CONF_DASHBOARD = "dashboard"
 CONF_DASHBOARD_STYLE = "dashboard_style"
 DASHBOARD_STYLES = ["tinte", "ha"]
 CONF_DASHBOARD_SECTIONS = "dashboard_sections"
-DASHBOARD_SECTIONS = ["today", "shopping", "tasks", "week", "agenda", "timetable", "roster"]
+DASHBOARD_SECTIONS = ["heads_up", "today", "shopping", "tasks", "week", "agenda", "timetable", "roster"]
 DASHBOARD_DEFAULT_SECTIONS = ["today", "shopping", "week"]
+
+# Options: "What matters": from when on it shows the next day (until then today), and what it lists.
+CONF_HEADS_UP_SWITCH = "heads_up_switch"
+CONF_HEADS_UP_KINDS = "heads_up_kinds"
 
 # Fired on the event bus for automations; also offered as device triggers on the group's device.
 EVENT_ORGAIA = "orgaia_event"
