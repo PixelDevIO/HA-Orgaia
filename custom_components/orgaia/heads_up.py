@@ -137,20 +137,37 @@ def _school(view: SpaceView, day: str, person: str | None, t: dict[str, Any]) ->
                 )
             for e in s.get("exams") or []:
                 out.append(
-                    _item("exam", t["exam"].format(who=who, subject=e["subject"]), person=who if p else None,
-                          persons=persons, subject=e["subject"], note=e.get("note"))
+                    _item(
+                        "exam",
+                        t["exam"].format(who=who, subject=e["subject"]),
+                        person=who if p else None,
+                        persons=persons,
+                        subject=e["subject"],
+                        note=e.get("note"),
+                    )
                 )
             ex = school_day_of(tt, day) or {}
             if ex.get("from") or ex.get("to"):
                 out.append(
-                    _item("school", t["changed"].format(who=who, start=s["start"], end=s["end"]),
-                          person=who if p else None, persons=persons, time=s["start"], note=s.get("note"))
+                    _item(
+                        "school",
+                        t["changed"].format(who=who, start=s["start"], end=s["end"]),
+                        person=who if p else None,
+                        persons=persons,
+                        time=s["start"],
+                        note=s.get("note"),
+                    )
                 )
             elif before["status"] == "holiday":
                 # The first school day after the holidays is easy to forget.
                 out.append(
-                    _item("school", t["back"].format(who=who, start=s["start"]), person=who if p else None,
-                          persons=persons, time=s["start"])
+                    _item(
+                        "school",
+                        t["back"].format(who=who, start=s["start"]),
+                        person=who if p else None,
+                        persons=persons,
+                        time=s["start"],
+                    )
                 )
         elif s["status"] == "holiday":
             # Only the first day of the holidays: three weeks of "holidays" every evening would be noise.
@@ -163,8 +180,13 @@ def _school(view: SpaceView, day: str, person: str | None, t: dict[str, Any]) ->
             ex = school_day_of(tt, day) or {}
             if ex.get("free") and timetable_holds(tt, day) and not holiday_on(off, day):
                 out.append(
-                    _item("school", t["free"].format(who=who), person=who if p else None, persons=persons,
-                          note=ex.get("note"))
+                    _item(
+                        "school",
+                        t["free"].format(who=who),
+                        person=who if p else None,
+                        persons=persons,
+                        note=ex.get("note"),
+                    )
                 )
     return out
 
@@ -192,8 +214,14 @@ def heads_up(
         for a in report["appointments"]:
             text = a["title"] if a["all_day"] else f"{a['start']} {a['title']}"
             items.append(
-                _item("appointment", text, time=a["start"], title=a["title"], persons=a["persons"],
-                      location=a.get("location"))
+                _item(
+                    "appointment",
+                    text,
+                    time=a["start"],
+                    title=a["title"],
+                    persons=a["persons"],
+                    location=a.get("location"),
+                )
             )
     if "drive" in wanted:
         for a in report["appointments"]:

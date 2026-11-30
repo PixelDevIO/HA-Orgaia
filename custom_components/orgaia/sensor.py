@@ -10,8 +10,8 @@ from typing import Any
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity, SensorEntityDescription, SensorStateClass
 from homeassistant.const import EntityCategory
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.helpers.event import async_track_time_change
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+from homeassistant.helpers.event import async_track_time_change
 
 from .calendar import DONE_MARK, LOOKAHEAD_DAYS, events_between
 from .client.engine import STATUS_DELETED, STATUS_NEEDS_PLUS, STATUS_OFFLINE, STATUS_OK, STATUS_REMOVED, STATUS_UPDATE
@@ -523,7 +523,7 @@ class OrgaiaOccasionsSensor(OrgaiaEntity, SensorEntity):
 
 
 def heads_up_of(coordinator: OrgaiaCoordinator, language: str | None, person_id: str | None = None) -> dict[str, Any]:
-    """"What matters" of a group (or one person of it) right now, with the group's settings."""
+    """ "What matters" of a group (or one person of it) right now, with the group's settings."""
     options = coordinator.config_entry.options
     now = local_now()
     return heads_up(
