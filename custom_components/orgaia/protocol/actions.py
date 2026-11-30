@@ -10,7 +10,7 @@ from collections.abc import Callable
 from typing import Any
 
 from .recur import add_days, add_months, days_between, parse_ymd, weekday
-from .shopping import AISLES, STATE_OFF, TAKE_PREFIX, has_gate, trip_of
+from .shopping import AISLES, STATE_OFF, TAKE_PREFIX, has_gate, sensible_qty, trip_of
 from .view import DONE_PREFIX, SpaceView, each_done, occ_id
 
 # One kind of entity, its id and the fields to set.
@@ -150,7 +150,7 @@ def add_article(
     if not lst or lst["type"] != "shopping":
         raise ActionError("not_shopping")
     clean = _clean(title)
-    amount = qty.strip()[:40] if isinstance(qty, str) and qty.strip() else None
+    amount = (sensible_qty(qty) or "")[:40] or None
     late = {"late": now, "lateBy": person} if lst.get("ready") else {}
     existing = next(
         (i for i in view.items if i["listId"] == list_id and i["title"].casefold() == clean.casefold()), None
@@ -281,7 +281,7 @@ def set_missed(view: SpaceView, item: dict[str, Any], missed: bool, person: str,
 def set_quantity(view: SpaceView, item: dict[str, Any], qty: str | None) -> list[Change]:
     """A new quantity for an article; empty for none."""
     _article(view, item)
-    amount = qty.strip()[:40] if isinstance(qty, str) and qty.strip() else None
+    amount = (sensible_qty(qty) or "")[:40] or None
     return [("item", item["id"], {"qty": amount})]
 
 
