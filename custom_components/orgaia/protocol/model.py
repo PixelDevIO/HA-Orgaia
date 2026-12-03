@@ -9,7 +9,8 @@ from __future__ import annotations
 import time
 from typing import Any
 
-KINDS = ("meta", "person", "list", "item", "sub", "occ", "tpl", "inv")
+# "client" holds the customers of a provider (Orgaia Business). The integration shows nothing of them, but keeps them when it merges.
+KINDS = ("meta", "person", "list", "item", "sub", "occ", "tpl", "inv", "client")
 UNSAFE_KEYS = frozenset({"__proto__", "constructor", "prototype"})
 
 # Cells are [timestamp, value] pairs: compact in storage and cheap to copy.

@@ -51,7 +51,7 @@ async def test_signs_in_with_the_current_protocol_and_learns_the_time() -> None:
 
     with patch.object(Api, "_raw", new=AsyncMock(side_effect=raw)):
         await api.auth_token()
-        assert sent[1]["protocol"] == PROTOCOL_VERSION == 2
+        assert sent[1]["protocol"] == PROTOCOL_VERSION == 3
         assert abs(api.clock_offset - 2 * DAY) < 5000
 
     # A clock that is only a little off is left alone.
