@@ -10,6 +10,24 @@ from .recur import add_days, date_of, days_between, occurrence_dates, time_of, t
 from .view import SpaceView, occ_id
 
 DEFAULT_DURATION = 60
+# The longest time before or after an appointment that can be set, in minutes.
+PAD_MAX = 4 * 60
+
+
+def pads_of(item: dict[str, Any]) -> tuple[int, int]:
+    """Minutes an appointment's people need before and after it (on the way, getting ready), 0 for none."""
+
+    def clean(v: Any) -> int:
+        return min(PAD_MAX, round(v)) if isinstance(v, (int, float)) and not isinstance(v, bool) and v > 0 else 0
+
+    if item.get("kind") != "event" or item.get("allDay"):
+        return 0, 0
+    return clean(item.get("padBefore")), clean(item.get("padAfter"))
+
+
+def pad_kind(item: dict[str, Any], side: str) -> str:
+    """What the time before or after is: ``way`` (on the way) or ``prep`` (getting ready, wrapping up)."""
+    return "way" if item.get("padBeforeKind" if side == "before" else "padAfterKind") == "way" else "prep"
 
 
 def with_overrides(item: dict[str, Any], occ: dict[str, Any] | None) -> dict[str, Any]:

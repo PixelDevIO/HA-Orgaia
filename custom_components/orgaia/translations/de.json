@@ -301,6 +301,7 @@
       "event_created": "Ein Termin wurde angelegt",
       "event_changed": "Ein Termin wurde geändert",
       "event_starting": "Ein Termin beginnt",
+      "event_leave": "Zeit zum Losgehen oder Vorbereiten",
       "shopping_released": "Eine Einkaufsliste wurde freigegeben",
       "shopping_taken": "Jemand hat den Einkauf übernommen",
       "shopping_done": "Der Einkauf ist erledigt",

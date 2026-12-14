@@ -176,6 +176,7 @@ Every change that matters fires the event `orgaia_event`. The same events are of
 | `event_created` | An appointment was added. |
 | `event_changed` | Time, place, title, repetition or participants of an appointment changed. |
 | `event_starting` | An appointment begins. For a reminder ahead of time, use the calendar trigger with an offset. |
+| `event_leave` | Time to leave or to get ready: an appointment with time set before it ("30 min before, on the way") reaches that time. Carries `pad_before` (minutes) and `pad_kind` (`way` or `prep`). |
 | `shopping_released` / `shopping_taken` / `shopping_done` | A shopping list was released, somebody took it over, the trip ended (`bought`, `left`, `not_got`, `shopper`, `released_by` and their `_entity`). |
 | `drive_needed` | An appointment in the next 14 days needs a drive there or back (`way`: `to`/`from`) and nobody took it yet. |
 | `drive_taken` | Somebody took a drive (`driver`, `driver_entity`, `previous_driver`), or gave it back. |

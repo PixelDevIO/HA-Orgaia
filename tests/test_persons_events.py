@@ -18,6 +18,7 @@ from pytest_homeassistant_custom_component.common import (
 from custom_components.orgaia.const import DOMAIN, EVENT_ORGAIA
 from custom_components.orgaia.events import EVENT_TYPES
 from custom_components.orgaia.protocol.model import now_ms
+from custom_components.orgaia.report import day_report, speech
 
 from .fake_service import SPACE, FakeService
 from .test_init import setup_group
@@ -279,3 +280,35 @@ async def test_renames_follow(hass: HomeAssistant, service: FakeService, freezer
     service.write("person", "ben", {"name": "Ben"})
     await refresh(hass, entry)
     assert hass.states.get("sensor.ben_familie_open_tasks").attributes["friendly_name"] == "Unser Ben Open tasks"
+
+
+async def test_time_before_and_after(hass: HomeAssistant, service: FakeService, freezer) -> None:
+    """Time set before and after an appointment: in the calendar, the day report, and an event to leave by."""
+    hass.config.language = "de"
+    entry = await setup_group(hass, service, freezer)
+    today = dt_util.now().date().isoformat()
+    service.write("item", "e1", {"padBefore": 30, "padBeforeKind": "way", "padAfter": 15})
+    await refresh(hass, entry)
+    events = await hass.services.async_call(
+        "calendar",
+        "get_events",
+        {"start_date_time": f"{today}T00:00:00", "end_date_time": f"{today}T23:59:00"},
+        target={"entity_id": "calendar.familie_kalender"},
+        blocking=True,
+        return_response=True,
+    )
+    (abend,) = [e for e in events["calendar.familie_kalender"]["events"] if e["summary"] == "Elternabend"]
+    assert "🕒 Los um 22:30 · nachbereiten bis" in abend["description"]
+
+    report = day_report(entry.runtime_data.data, today, today, 12 * 60)
+    (entry_,) = [a for a in report["appointments"] if a["title"] == "Elternabend"]
+    assert entry_["leave_at"] == "22:30" and entry_["leave_kind"] == "way" and entry_["back_kind"] == "prep"
+    assert "23:00 Elternabend, los um 22:30" in speech(report, "de", today)
+
+    fired = async_capture_events(hass, EVENT_ORGAIA)
+    freezer.move_to(dt_util.now().replace(hour=22, minute=30, second=30))
+    async_fire_time_changed(hass, dt_util.now() + timedelta(seconds=1))
+    await hass.async_block_till_done()
+    leave = [e.data for e in fired if e.data["type"] == "event_leave"]
+    assert [(e["title"], e["pad_before"], e["pad_kind"]) for e in leave] == [("Elternabend", 30, "way")]
+    assert not [e for e in fired if e.data["type"] == "event_starting"]

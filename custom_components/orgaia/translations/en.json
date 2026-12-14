@@ -301,6 +301,7 @@
       "event_created": "An appointment was added",
       "event_changed": "An appointment was changed",
       "event_starting": "An appointment starts",
+      "event_leave": "Time to leave or get ready for an appointment",
       "shopping_released": "A shopping list was released",
       "shopping_taken": "Somebody took over the shopping",
       "shopping_done": "The shopping is done",

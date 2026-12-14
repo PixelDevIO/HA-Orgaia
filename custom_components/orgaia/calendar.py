@@ -18,7 +18,7 @@ from .coordinator import OrgaiaConfigEntry, OrgaiaCoordinator
 from .entity import OrgaiaPlanEntity, person_ids_for, plan_list_ids, track_dynamic
 from .protocol import actions
 from .protocol.actions import ActionError
-from .protocol.agenda import DEFAULT_DURATION, Deadline, Occurrence
+from .protocol.agenda import DEFAULT_DURATION, Deadline, Occurrence, pad_kind, pads_of
 from .protocol.plans import PlanLabels, labels_for, school_day, school_off_for
 from .protocol.recur import add_days, date_of
 from .protocol.view import SpaceView, occ_id
@@ -33,6 +33,23 @@ LOOKAHEAD_DAYS = 60
 DRIVE_LABELS = {
     "de": ("Hinfahrt", "Rückfahrt", "noch offen"),
     "en": ("Drive there", "Drive back", "nobody yet"),
+}
+
+
+# The time around an appointment, as the app says it: when to leave or get ready, until when back or wrapping up.
+PAD_LABELS = {
+    "de": {
+        "way": "Los um {time}",
+        "prep": "Vorbereiten ab {time}",
+        "back": "zurück gegen {time}",
+        "wrap": "nachbereiten bis {time}",
+    },
+    "en": {
+        "way": "Leave at {time}",
+        "prep": "Get ready from {time}",
+        "back": "back around {time}",
+        "wrap": "wrap up until {time}",
+    },
 }
 
 
@@ -88,12 +105,36 @@ def drives(view: SpaceView, occ: Occurrence, language: str | None = None) -> str
     return "🚗 " + " · ".join(out)
 
 
+def pad_line(occ: Occurrence, language: str | None = None) -> str | None:
+    """The line about the time before and after an appointment: "Los um 13:30 · zurück gegen 16:30"."""
+    before, after = pads_of(occ.item)
+    if not (before or after) or not occ.end or len(occ.start) <= 10 or occ.start[:10] != occ.end[:10]:
+        return None
+    t = PAD_LABELS.get(_lang(language), PAD_LABELS["en"])
+    start, end = to_datetime(occ.start), to_datetime(occ.end)
+    out = []
+    if before:
+        out.append(
+            t["way" if pad_kind(occ.item, "before") == "way" else "prep"].format(
+                time=(start - timedelta(minutes=before)).strftime("%H:%M")
+            )
+        )
+    if after:
+        text = t["back" if pad_kind(occ.item, "after") == "way" else "wrap"].format(
+            time=(end + timedelta(minutes=after)).strftime("%H:%M")
+        )
+        out.append(text if out else text[:1].upper() + text[1:])
+    return "🕒 " + " · ".join(out)
+
+
 def to_event(view: SpaceView, occ: Occurrence, language: str | None = None) -> CalendarEvent:
     item = occ.item
     uid = f"{item['id']}|{occ.occ_date}" if occ.occ_date else item["id"]
     parts = []
     if occ.assignees:
         parts.append("👤 " + ", ".join(view.names(occ.assignees)))
+    if line := pad_line(occ, language):
+        parts.append(line)
     if line := drives(view, occ, language):
         parts.append(line)
     if item.get("note"):

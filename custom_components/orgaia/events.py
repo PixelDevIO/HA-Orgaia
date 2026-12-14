@@ -26,6 +26,7 @@ from homeassistant.helpers.start import async_at_started
 from .const import COMPLETED_DAYS, EVENT_ORGAIA
 from .coordinator import OrgaiaConfigEntry
 from .entity import find_device, person_entity, space_key
+from .protocol.agenda import pad_kind, pads_of
 from .protocol.feeds import is_feed_item
 from .protocol.plans import is_plan_item
 from .protocol.recur import add_days
@@ -44,6 +45,8 @@ TASK_OVERDUE = "task_overdue"
 EVENT_CREATED = "event_created"
 EVENT_CHANGED = "event_changed"
 EVENT_STARTING = "event_starting"
+# Time to leave or to get ready for an appointment with time before it ("30 Min vorher los").
+EVENT_LEAVE = "event_leave"
 SHOPPING_RELEASED = "shopping_released"
 SHOPPING_TAKEN = "shopping_taken"
 SHOPPING_DONE = "shopping_done"
@@ -61,6 +64,7 @@ EVENT_TYPES = [
     EVENT_CREATED,
     EVENT_CHANGED,
     EVENT_STARTING,
+    EVENT_LEAVE,
     SHOPPING_RELEASED,
     SHOPPING_TAKEN,
     SHOPPING_DONE,
@@ -421,6 +425,18 @@ class EventTracker:
             if occ.item["kind"] != "event":
                 continue
             begins = to_datetime(occ.start)
+            before, _ = pads_of(occ.item)
+            if before and since < begins - timedelta(minutes=before) <= now:
+                self._fire_appointment(
+                    view,
+                    EVENT_LEAVE,
+                    occ.item,
+                    occ_date=occ.occ_date,
+                    start=occ.start,
+                    end=occ.end,
+                    assignees=occ.assignees,
+                    extra={"pad_before": before, "pad_kind": pad_kind(occ.item, "before")},
+                )
             if since < begins <= now:
                 self._fire_appointment(
                     view,
@@ -569,6 +585,7 @@ class EventTracker:
         start: str | None = None,
         end: str | None = None,
         assignees: list[str] | None = None,
+        extra: dict[str, Any] | None = None,
     ) -> None:
         names, entities = self._people(view, assignees if assignees is not None else item["assignees"])
         lst = view.list_by_id.get(item["listId"]) or {}
@@ -586,6 +603,7 @@ class EventTracker:
                 "repeats": bool(item.get("repeat")),
                 "assignees": names,
                 "assignee_entities": entities,
+                **(extra or {}),
             }
         )
 

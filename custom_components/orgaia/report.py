@@ -8,8 +8,9 @@ from __future__ import annotations
 
 from typing import Any
 
+from .protocol.agenda import pad_kind, pads_of
 from .protocol.plans import pack_on, school_day, school_off_for, work_day
-from .protocol.recur import add_days, date_of
+from .protocol.recur import add_days, date_of, to_min
 from .protocol.shopping import STATE_GOING, STATE_READY
 from .protocol.view import SpaceView
 from .summary import calendar_deadlines, calendar_occurrences, counts, drive_of, shopping_trips
@@ -34,6 +35,7 @@ TEXT = {
         "shopping_ready": "Die Liste {list} wartet auf jemanden, der einkauft",
         "shopping_going": "{who} kauft ein ({list})",
         "drive_open": "Für {title} fährt noch niemand",
+        "leave": {"way": "los um {time}", "prep": "vorbereiten ab {time}"},
         "and": "und",
     },
     "en": {
@@ -55,9 +57,16 @@ TEXT = {
         "shopping_ready": "The list {list} waits for somebody to do the shopping",
         "shopping_going": "{who} is doing the shopping ({list})",
         "drive_open": "Nobody drives for {title} yet",
+        "leave": {"way": "leave at {time}", "prep": "get ready from {time}"},
         "and": "and",
     },
 }
+
+
+def minute_text(minute: int) -> str:
+    """Minutes of the day as HH:MM, kept within the day."""
+    m = max(0, min(24 * 60, minute))
+    return f"{m // 60:02d}:{m % 60:02d}"
 
 
 def texts(language: str | None) -> dict[str, Any]:
@@ -86,6 +95,15 @@ def day_report(view: SpaceView, day: str, today: str, minute: int, person: str |
         }
         if isinstance(item.get("location"), str) and item["location"]:
             entry["location"] = item["location"]
+        before, after = pads_of(item)
+        if (before or after) and entry["start"] and entry["end"] and occ.end and occ.start[:10] == occ.end[:10]:
+            # The time its people need around it: when to leave or get ready, and until when it lasts.
+            if before:
+                entry["leave_at"] = minute_text(to_min(entry["start"]) - before)
+                entry["leave_kind"] = pad_kind(item, "before")
+            if after:
+                entry["back_at"] = minute_text(to_min(entry["end"]) + after)
+                entry["back_kind"] = pad_kind(item, "after")
         drive = drive_of(view, occ)
         if drive:
             entry["drive_to"] = _who(view, drive.driver_to) if drive.need_to else None
@@ -204,6 +222,8 @@ def speech(report: dict[str, Any], language: str | None, today: str) -> str:
         text = a["title"] if a["all_day"] else f"{a['start']} {a['title']}"
         if a["persons"] and not report["person"]:
             text += f" ({', '.join(a['persons'])})"
+        if a.get("leave_at"):
+            text += ", " + t["leave"][a["leave_kind"]].format(time=a["leave_at"])
         events.append(text)
     sentences.append(f"{when}: {_join(events, t['and'])}" if events else f"{when}: {t['nothing']}")
     open_due = [d["title"] for d in report["due"] if not d["done"]]
